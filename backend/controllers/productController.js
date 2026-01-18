@@ -1,33 +1,58 @@
 const Product = require('../models/Product');
+const mockData = require('../mockData');
+
+// Helper para determinar si usar mock
+const useMock = () => process.env.USE_MOCK_DB === 'true';
 
 // Obtener todos los productos
 exports.obtenerProductos = async (req, res) => {
   try {
     const { categoria, ordenar } = req.query;
-    let filtro = { activo: true };
-    
-    if (categoria) {
-      filtro.categoria = categoria;
+    let productos;
+
+    if (useMock()) {
+      // Modo MOCK
+      productos = mockData.productos;
+      
+      if (categoria) {
+        productos = productos.filter(p => p.categoria === categoria);
+      }
+
+      if (ordenar === 'precio-asc') {
+        productos.sort((a, b) => a.precio - b.precio);
+      } else if (ordenar === 'precio-desc') {
+        productos.sort((a, b) => b.precio - a.precio);
+      } else if (ordenar === 'rating') {
+        productos.sort((a, b) => b.rating - a.rating);
+      }
+    } else {
+      // BD real
+      let filtro = { activo: true };
+      
+      if (categoria) {
+        filtro.categoria = categoria;
+      }
+      
+      let query = Product.find(filtro);
+      
+      if (ordenar === 'precio-asc') {
+        query = query.sort({ precio: 1 });
+      } else if (ordenar === 'precio-desc') {
+        query = query.sort({ precio: -1 });
+      } else if (ordenar === 'rating') {
+        query = query.sort({ rating: -1 });
+      }
+      
+      productos = await query;
     }
-    
-    let query = Product.find(filtro);
-    
-    if (ordenar === 'precio-asc') {
-      query = query.sort({ precio: 1 });
-    } else if (ordenar === 'precio-desc') {
-      query = query.sort({ precio: -1 });
-    } else if (ordenar === 'rating') {
-      query = query.sort({ rating: -1 });
-    }
-    
-    const productos = await query;
-    
+
     res.json({
       success: true,
       total: productos.length,
       productos
     });
   } catch (error) {
+    console.error('❌ Error obtenerProductos:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 };

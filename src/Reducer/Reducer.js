@@ -1,6 +1,7 @@
 export const InitialState = {
   basket: [],
   user: null,
+  products: [], // Agregar productos al estado
 };
 
 export const Reducer = (state, action) => {
@@ -11,6 +12,19 @@ export const Reducer = (state, action) => {
       return {
         ...state,
         user: action.user,
+      };
+    case "SET_PRODUCTS":
+      return {
+        ...state,
+        products: action.products,
+      };
+    case "ADD_PRODUCT":
+      const newProducts = [...state.products, action.product];
+      // Guardar en localStorage
+      localStorage.setItem("products", JSON.stringify(newProducts));
+      return {
+        ...state,
+        products: newProducts,
       };
     case "ADD_TO_BASKET":
       return {

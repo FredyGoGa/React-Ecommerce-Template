@@ -9,8 +9,6 @@ import {
   Message,
 } from "semantic-ui-react";
 import "./AddProduct.css";
-
-import { db, storage } from "../../Firebase/FirebaseConfig";
 import { useStateValue } from "../../StateProvider/StateProvider";
 import { Link, useHistory } from "react-router-dom";
 
@@ -22,7 +20,7 @@ function AddProduct() {
   const [price, setPrice] = useState();
   const [rating, setRating] = useState();
   const [progress, setProgress] = useState(0);
-  const [{ user }] = useStateValue();
+  const [{ user }, dispatch] = useStateValue();
 
   const handleChange = (event) => {
     if (event.target.files[0]) {
@@ -31,44 +29,41 @@ function AddProduct() {
   };
 
   const handleUpload = () => {
-    const uploadTask = storage.ref(`images/${image.name}`).put(image);
+    // Validar que la imagen fue seleccionada
+    if (!image) {
+      alert("Por favor selecciona una imagen");
+      return;
+    }
 
-    uploadTask.on(
-      "state_changed",
-      (snapshot) => {
-        //progress function
-        const progress = Math.round(
-          (snapshot.bytesTransferred / snapshot.totalBytes) * 100
-        ); //proogress details
-        setProgress(progress);
-      },
-      (error) => {
-        console.error(error);
-        alert(error.message);
-      },
-      //final upload
-      () => {
-        storage
-          .ref("images")
-          .child(image.name)
-          .getDownloadURL()
-          .then((url) => {
-            //post image inside data
-            db.collection("Products").add({
-              title,
-              price,
-              rating,
-              imageUrl: url,
-            });
-            setProgress(0);
-            setTitle("");
-            setPrice();
-            setRating();
-            setImage(null);
-            history.push("/");
-          });
-      }
-    );
+    if (!title || !price) {
+      alert("Por favor completa todos los campos");
+      return;
+    }
+
+    // Mock upload - Simular carga exitosa sin Firebase Storage
+    console.log("📤 Subiendo producto (Mock):", { title, price, rating, image: image.name });
+    
+    setTimeout(() => {
+      // Crear producto con ID único
+      const newProduct = {
+        id: Math.random().toString(36).substr(2, 9),
+        title,
+        price: parseFloat(price),
+        rating: parseFloat(rating) || 0,
+        imageUrl: "https://via.placeholder.com/200?text=" + title, // Imagen placeholder
+      };
+      
+      // Guardar en estado global
+      dispatch({ type: "ADD_PRODUCT", product: newProduct });
+      
+      alert("✅ ¡Producto agregado exitosamente!");
+      setProgress(0);
+      setTitle("");
+      setPrice();
+      setRating();
+      setImage(null);
+      history.push("/");
+    }, 1000);
   };
 
   return (

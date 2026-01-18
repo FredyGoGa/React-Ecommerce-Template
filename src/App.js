@@ -10,7 +10,6 @@ import Home from "./container/Home/Home";
 import Login from "./container/Login/Login";
 import Checkout from "./container/Checkout/Checkout";
 import Footer from "./container/Footer/Footer";
-import { auth } from "./Firebase/FirebaseConfig";
 import { useStateValue } from "./StateProvider/StateProvider";
 import UploadImage from "./container/UploadImage/UploadImage";
 
@@ -18,21 +17,22 @@ function App() {
   const [{ user }, dispatch] = useStateValue();
 
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((authUser) => {
-      if (authUser) {
-        //user login in .
+    // Recuperar usuario del localStorage si existe (Mock)
+    const authUserJson = localStorage.getItem("authUser");
+    if (authUserJson) {
+      try {
+        const authUser = JSON.parse(authUserJson);
         dispatch({ type: "SET_USER", user: authUser });
-      } else {
-        //user log out
-        dispatch({ type: "SET_USER", user: null });
+        console.log("✅ Usuario recuperado del localStorage:", authUser);
+      } catch (error) {
+        console.error("Error al recuperar usuario:", error);
       }
-    });
-    return () => {
-      unsubscribe();
-    };
+    } else {
+      console.log("ℹ️  Sin usuario logueado");
+    }
   }, [dispatch]);
 
-  console.log( user);
+  console.log("Usuario actual:", user);
   return (
     <div className="app">
       <Router>

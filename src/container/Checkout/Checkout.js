@@ -1,12 +1,71 @@
-import React from "react";
+import React, { useState } from "react";
 import { useStateValue } from "../../StateProvider/StateProvider";
 import CheckoutProduct from "../../components/CheckoutProduct/CheckoutProduct";
-import { Container, Item, Card, Grid, Message } from "semantic-ui-react";
+import { Container, Item, Card, Grid, Message, Button, Form, Input } from "semantic-ui-react";
 import "./Checkout.css";
 import SubTotal from "../../components/SubTotal/SubTotal";
+import { pedidosAPI } from "../../services/api";
 
 function Checkout() {
-  const [{ basket }] = useStateValue();
+  const [{ basket, user }, dispatch] = useStateValue();
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [direccion, setDireccion] = useState("");
+  const [success, setSuccess] = useState(false);
+
+  // Calcular total
+  const getTotal = () => {
+    return basket?.reduce((total, item) => total + item.price, 0) || 0;
+  };
+
+  const handleCheckout = async () => {
+    if (!direccion.trim()) {
+      setError("Por favor ingresa una dirección de envío");
+      return;
+    }
+
+    if (!user) {
+      setError("Debes iniciar sesión para realizar una compra");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+
+    try {
+      // Transformar basket al formato del backend
+      const productos = basket.map((item) => ({
+        productoId: item.id,
+        cantidad: 1,
+        precio: item.price,
+      }));
+
+      // Crear pedido en el backend
+      const pedido = await pedidosAPI.crear({
+        usuarioId: user.uid,
+        productos: productos,
+        total: getTotal(),
+        direccionEnvio: direccion,
+      });
+
+      console.log("✅ Pedido creado:", pedido);
+
+      // Limpiar carrito
+      setSuccess(true);
+      setDireccion("");
+      
+      // Vaciar basket después de 2 segundos
+      setTimeout(() => {
+        // Aquí deberías limpiar el basket (necesitas agregar una acción al Reducer)
+        window.location.href = "/";
+      }, 2000);
+    } catch (err) {
+      console.error("❌ Error al crear pedido:", err);
+      setError(err.message || "Error al procesar tu compra. Intenta nuevamente.");
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="checkout">
       <Container>
@@ -18,48 +77,86 @@ function Checkout() {
                   <div className="checkout__warningMessage">
                     <Message warning>
                       <Message.Header>
-                        Your shopping basket is empty
+                        🛒 Tu carrito está vacío
                       </Message.Header>
                       <p>
-                        You have no items in your basket. To buy one or more
-                        items , please click "Add to basket" next to the item
+                        No tienes artículos en tu carrito. Haz click en "Agregar al carrito" en los productos para comprar.
                       </p>
                     </Message>
                   </div>
                 ) : (
                   <div>
-                    {basket?.length >= 2 ? (
-                      <h2>Your shopping basket items </h2>
+                    {success ? (
+                      <Message positive>
+                        <Message.Header>✅ ¡Compra exitosa!</Message.Header>
+                        <p>Tu pedido ha sido registrado. Serás redirigido a la tienda.</p>
+                      </Message>
                     ) : (
-                      <h2>Your shopping basket item </h2>
+                      <>
+                        {basket?.length >= 2 ? (
+                          <h2>Tu carrito ({basket.length} productos)</h2>
+                        ) : (
+                          <h2>Tu carrito (1 producto)</h2>
+                        )}
+                        <Card fluid className="checkout__card">
+                          <Item.Group>
+                            {basket?.map((item) => {
+                              return (
+                                <CheckoutProduct
+                                  key={item.id}
+                                  id={item.id}
+                                  title={item.title}
+                                  imageUrl={item.imageUrl}
+                                  price={item.price}
+                                  rating={item.rating}
+                                ></CheckoutProduct>
+                              );
+                            })}
+                          </Item.Group>
+                        </Card>
+                      </>
                     )}
-                    <Card fluid className="checkout__card">
-                      <Item.Group>
-                        {basket?.map((item) => {
-                          return (
-                            <CheckoutProduct
-                              key={item.id}
-                              id={item.id}
-                              title={item.title}
-                              imageUrl={item.imageUrl}
-                              price={item.price}
-                              rating={item.rating}
-                            ></CheckoutProduct>
-                          );
-                        })}
-                      </Item.Group>
-                    </Card>
                   </div>
                 )}
               </div>
             </Grid.Column>
-            {basket?.length > 0 && (
+            {basket?.length > 0 && !success && (
               <div className="checkout__right">
                 <Grid.Column width={6}>
                   <Card>
-                    <Item.Group divided>
-                      <SubTotal></SubTotal>
-                    </Item.Group>
+                    <Card.Content>
+                      <Item.Group divided>
+                        <SubTotal></SubTotal>
+                      </Item.Group>
+
+                      {error && (
+                        <Message negative style={{ marginTop: "15px" }}>
+                          {error}
+                        </Message>
+                      )}
+
+                      <Form style={{ marginTop: "20px" }}>
+                        <Form.Field required>
+                          <label>📍 Dirección de envío</label>
+                          <Input
+                            placeholder="Calle, número, ciudad..."
+                            value={direccion}
+                            onChange={(e) => setDireccion(e.target.value)}
+                            disabled={loading}
+                          />
+                        </Form.Field>
+                        <Button
+                          color="green"
+                          fluid
+                          loading={loading}
+                          disabled={loading || !direccion.trim()}
+                          onClick={handleCheckout}
+                          style={{ marginTop: "15px" }}
+                        >
+                          {loading ? "Procesando..." : `Comprar ($${getTotal()})`}
+                        </Button>
+                      </Form>
+                    </Card.Content>
                   </Card>
                 </Grid.Column>
               </div>

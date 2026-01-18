@@ -4,16 +4,22 @@ import { Menu, Icon } from "semantic-ui-react";
 import "./Header.css";
 import { Link } from "react-router-dom";
 import { useStateValue } from "../../StateProvider/StateProvider";
-import { auth } from "../../Firebase/FirebaseConfig";
 
 function Header() {
   const [{ basket, user }] = useStateValue();
 
-  const login = () => {
+  const logout = () => {
     if (user) {
-      auth.signOut();
+      // Limpiar localStorage
+      localStorage.removeItem("token");
+      localStorage.removeItem("authUser");
+      
+      // Limpiar state
+      window.location.href = "/login";
     }
   };
+
+  const isAdmin = user?.rol === "admin";
 
   return (
     <div className="header">
@@ -24,34 +30,39 @@ function Header() {
               <img
                 className="header__logo"
                 src="https://img.icons8.com/ios/100/000000/online-shop-favorite.png"
-                alt="secondhand store logo"
+                alt="licorería logo"
               />
-              <p className="header__companyName">Second-hand Store</p>
+              <p className="header__companyName">🍾 Licorería Premium</p>
             </Link>
           </Menu.Item>
         </Menu.Menu>
         <Menu.Menu position="right">
-          <Link to="/uploadImage">
-            <Menu.Item>
-              <Icon name="upload" /> Add product
-            </Menu.Item>
-          </Link>
+          {/* Solo mostrar AddProduct si es admin */}
+          {isAdmin && (
+            <Link to="/uploadImage">
+              <Menu.Item title="Solo admin puede agregar productos">
+                <Icon name="upload" /> Agregar Producto
+              </Menu.Item>
+            </Link>
+          )}
+          
           <Link to="/checkout">
             <Menu.Item>
-              <Icon name="shop" /> {basket?.length}
+              <Icon name="shop" /> Carrito ({basket?.length || 0})
             </Menu.Item>
           </Link>
+          
           <Link to="/login">
             <Menu.Item>
               {user ? (
-                <div onClick={login}>
+                <div onClick={logout}>
                   <Icon name="sign-out" />
-                  Logout
+                  Logout ({user.email})
                 </div>
               ) : (
                 <>
                   <Icon name="sign-in" />
-                  Sign in
+                  Iniciar Sesión
                 </>
               )}
             </Menu.Item>

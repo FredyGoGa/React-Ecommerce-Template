@@ -1,5 +1,8 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const mockData = require('../mockData');
+
+const useMock = () => process.env.USE_MOCK_DB === 'true';
 
 // Verificar JWT
 exports.verificarToken = async (req, res, next) => {
@@ -13,8 +16,15 @@ exports.verificarToken = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = decoded;
     
-    // Obtener datos del usuario
-    const usuario = await User.findById(decoded.id);
+    let usuario;
+    if (useMock()) {
+      // Modo MOCK
+      usuario = mockData.usuarios.find(u => u._id === decoded.id);
+    } else {
+      // BD real
+      usuario = await User.findById(decoded.id);
+    }
+
     if (!usuario) {
       return res.status(401).json({ success: false, error: 'Usuario no encontrado' });
     }
@@ -31,7 +41,7 @@ exports.verificarToken = async (req, res, next) => {
 
 // Verificar si es Admin
 exports.esAdmin = (req, res, next) => {
-  if (req.usuario.rol !== 'admin') {
+  if (!req.usuario || req.usuario.rol !== 'admin') {
     return res.status(403).json({ success: false, error: 'Acceso denegado. Se requieren permisos de admin' });
   }
   next();
@@ -39,10 +49,11 @@ exports.esAdmin = (req, res, next) => {
 
 // Manejo de errores global
 exports.errorHandler = (err, req, res, next) => {
-  console.error('Error:', err);
+  console.error('❌ Error:', err.message);
   
   res.status(err.status || 500).json({
     success: false,
-    error: err.message || 'Error interno del servidor'
+    error: err.message || 'Error interno del servidor',
+    timestamp: new Date().toISOString()
   });
 };

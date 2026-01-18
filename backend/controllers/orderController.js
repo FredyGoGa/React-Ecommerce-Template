@@ -1,5 +1,8 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const mockData = require('../mockData');
+
+const useMock = () => process.env.USE_MOCK_DB === 'true';
 
 // Crear pedido
 exports.crearPedido = async (req, res) => {
@@ -9,54 +12,100 @@ exports.crearPedido = async (req, res) => {
     if (!usuarioId || !productos || productos.length === 0) {
       return res.status(400).json({ success: false, error: 'Datos incompletos' });
     }
-    
-    // Calcular total y verificar stock
-    let total = 0;
-    const productosConfirmados = [];
-    
-    for (const item of productos) {
-      const producto = await Product.findById(item.productoId);
+
+    if (useMock()) {
+      // Modo MOCK
+      console.log('📦 MOCK: Creando pedido para usuario:', usuarioId);
+
+      // Calcular total
+      let total = 0;
+      const productosConfirmados = [];
       
-      if (!producto) {
-        return res.status(404).json({ success: false, error: `Producto ${item.productoId} no encontrado` });
-      }
-      
-      if (producto.stock < item.cantidad) {
-        return res.status(400).json({ 
-          success: false, 
-          error: `Stock insuficiente para ${producto.nombre}` 
+      for (const item of productos) {
+        const producto = mockData.productos.find(p => p._id === item.productoId);
+        
+        if (!producto) {
+          return res.status(404).json({ success: false, error: `Producto ${item.productoId} no encontrado` });
+        }
+        
+        total += item.precio || producto.precio;
+        productosConfirmados.push({
+          productoId: producto._id,
+          nombre: producto.nombre,
+          precio: item.precio || producto.precio,
+          cantidad: item.cantidad || 1
         });
       }
+
+      const nuevoPedido = {
+        _id: `pedido-${Date.now()}`,
+        usuarioId,
+        productos: productosConfirmados,
+        total,
+        direccionEnvio,
+        estado: 'pendiente',
+        fechaCreacion: new Date().toISOString()
+      };
+
+      mockData.pedidos.push(nuevoPedido);
+      console.log('✅ MOCK: Pedido creado:', nuevoPedido._id);
+
+      res.status(201).json({
+        success: true,
+        mensaje: 'Pedido creado exitosamente',
+        pedido: nuevoPedido
+      });
+    } else {
+      // BD real
+      // Calcular total y verificar stock
+      let total = 0;
+      const productosConfirmados = [];
       
-      total += producto.precio * item.cantidad;
-      productosConfirmados.push({
-        productoId: producto._id,
-        nombre: producto.nombre,
-        precio: producto.precio,
-        cantidad: item.cantidad
+      for (const item of productos) {
+        const producto = await Product.findById(item.productoId);
+        
+        if (!producto) {
+          return res.status(404).json({ success: false, error: `Producto ${item.productoId} no encontrado` });
+        }
+        
+        if (producto.stock < item.cantidad) {
+          return res.status(400).json({ 
+            success: false, 
+            error: `Stock insuficiente para ${producto.nombre}` 
+          });
+        }
+        
+        total += producto.precio * item.cantidad;
+        productosConfirmados.push({
+          productoId: producto._id,
+          nombre: producto.nombre,
+          precio: producto.precio,
+          cantidad: item.cantidad
+        });
+        
+        // Restar del stock
+        producto.stock -= item.cantidad;
+        await producto.save();
+      }
+      
+      const nuevoPedido = new Order({
+        usuarioId,
+        productos: productosConfirmados,
+        total,
+        direccionEnvio,
+        estado: 'pendiente'
       });
       
-      // Restar del stock
-      producto.stock -= item.cantidad;
-      await producto.save();
+      await nuevoPedido.save();
+      
+      res.status(201).json({
+        success: true,
+        mensaje: 'Pedido creado exitosamente',
+        pedido: nuevoPedido
+      });
     }
-    
-    const nuevoPedido = new Order({
-      usuarioId,
-      productos: productosConfirmados,
-      total,
-      direccionEnvio,
-      estado: 'pendiente'
-    });
-    
-    await nuevoPedido.save();
-    
-    res.status(201).json({
-      success: true,
-      mensaje: 'Pedido creado exitosamente',
-      pedido: nuevoPedido
-    });
   } catch (error) {
+    console.error('❌ Error crearPedido:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 };

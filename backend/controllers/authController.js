@@ -1,5 +1,10 @@
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
+const mockData = require('../mockData');
+const bcrypt = require('bcryptjs');
+
+// Helper para determinar si usar mock
+const useMock = () => process.env.USE_MOCK_DB === 'true';
 
 // Generar JWT
 const generarToken = (usuarioId) => {
@@ -10,49 +15,6 @@ const generarToken = (usuarioId) => {
   );
 };
 
-// Registro de usuario
-exports.registrar = async (req, res) => {
-  try {
-    const { nombre, email, password, telefono } = req.body;
-    
-    if (!nombre || !email || !password) {
-      return res.status(400).json({ success: false, error: 'Faltan campos requeridos' });
-    }
-    
-    // Verificar si el usuario ya existe
-    const usuarioExistente = await User.findOne({ email });
-    if (usuarioExistente) {
-      return res.status(400).json({ success: false, error: 'El email ya está registrado' });
-    }
-    
-    // Crear nuevo usuario
-    const nuevoUsuario = new User({
-      nombre,
-      email,
-      password,
-      telefono
-    });
-    
-    await nuevoUsuario.save();
-    
-    const token = generarToken(nuevoUsuario._id);
-    
-    res.status(201).json({
-      success: true,
-      mensaje: 'Usuario registrado exitosamente',
-      token,
-      usuario: {
-        id: nuevoUsuario._id,
-        nombre: nuevoUsuario.nombre,
-        email: nuevoUsuario.email,
-        rol: nuevoUsuario.rol
-      }
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
-  }
-};
-
 // Login
 exports.login = async (req, res) => {
   try {
@@ -61,28 +23,45 @@ exports.login = async (req, res) => {
     if (!email || !password) {
       return res.status(400).json({ success: false, error: 'Email y contraseña requeridos' });
     }
-    
-    // Buscar usuario
-    const usuario = await User.findOne({ email });
-    
-    if (!usuario) {
-      return res.status(401).json({ success: false, error: 'Credenciales inválidas' });
+
+    let usuario;
+
+    if (useMock()) {
+      // Modo MOCK
+      console.log(`🔍 MOCK LOGIN: Buscando usuario ${email}`);
+      usuario = mockData.usuarios.find(u => u.email === email);
+
+      if (!usuario) {
+        return res.status(401).json({ success: false, error: 'Credenciales inválidas' });
+      }
+
+      // En modo mock, cualquier password funciona excepto para admin que es "admin123456"
+      if (email === 'admin@licoreria.com' && password !== 'admin123456') {
+        return res.status(401).json({ success: false, error: 'Credenciales inválidas' });
+      }
+
+      console.log(`✅ MOCK LOGIN: Éxito para ${email}`);
+    } else {
+      // BD real
+      usuario = await User.findOne({ email });
+
+      if (!usuario) {
+        return res.status(401).json({ success: false, error: 'Credenciales inválidas' });
+      }
+
+      const coincide = await usuario.compararPassword(password);
+
+      if (!coincide) {
+        return res.status(401).json({ success: false, error: 'Credenciales inválidas' });
+      }
+
+      if (!usuario.activo) {
+        return res.status(401).json({ success: false, error: 'Usuario desactivado' });
+      }
     }
-    
-    // Verificar contraseña
-    const coincide = await usuario.compararPassword(password);
-    
-    if (!coincide) {
-      return res.status(401).json({ success: false, error: 'Credenciales inválidas' });
-    }
-    
-    // Verificar si está activo
-    if (!usuario.activo) {
-      return res.status(401).json({ success: false, error: 'Usuario desactivado' });
-    }
-    
+
     const token = generarToken(usuario._id);
-    
+
     res.json({
       success: true,
       mensaje: 'Login exitoso',
@@ -91,13 +70,14 @@ exports.login = async (req, res) => {
         id: usuario._id,
         nombre: usuario.nombre,
         email: usuario.email,
-        rol: usuario.rol,
-        telefono: usuario.telefono
+        rol: usuario.rol || 'usuario'
       }
     });
   } catch (error) {
+    console.error('❌ Error login:', error);
     res.status(500).json({ success: false, error: error.message });
   }
+};
 };
 
 // Obtener datos del usuario
