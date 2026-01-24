@@ -10,6 +10,9 @@ import Home from "./container/Home/Home";
 import Login from "./container/Login/Login";
 import Checkout from "./container/Checkout/Checkout";
 import Orders from "./container/Orders/Orders";
+import CheckoutSuccess from "./container/CheckoutSuccess/CheckoutSuccess";
+import CheckoutError from "./container/CheckoutError/CheckoutError";
+import CheckoutPending from "./container/CheckoutPending/CheckoutPending";
 import Footer from "./container/Footer/Footer";
 import { useStateValue } from "./StateProvider/StateProvider";
 import UploadImage from "./container/UploadImage/UploadImage";
@@ -43,6 +46,9 @@ function App() {
           <Route path="/uploadImage" component={UploadImage}></Route>
           <Route path="/login" component={Login}></Route>
           <Route path="/checkout" component={Checkout}></Route>
+          <Route path="/checkout-success" component={CheckoutSuccess}></Route>
+          <Route path="/checkout-error" component={CheckoutError}></Route>
+          <Route path="/checkout-pending" component={CheckoutPending}></Route>
           <Route path="/orders" component={Orders}></Route>
         </Switch>
         <Footer></Footer>

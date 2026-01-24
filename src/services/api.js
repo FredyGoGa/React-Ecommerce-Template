@@ -128,6 +128,13 @@ export const pedidosAPI = {
 
 // ==================== PAGOS ====================
 export const pagosAPI = {
+  // Crear preferencia de pago (Mercado Pago)
+  crearPreferencia: (datos) =>
+    request("/pagos/crear-preferencia", {
+      method: "POST",
+      body: JSON.stringify(datos),
+    }),
+
   // Crear pago
   crear: (pago) =>
     request("/pagos/crear", {
@@ -136,13 +143,20 @@ export const pagosAPI = {
     }),
 
   // Obtener estado del pago
-  obtenerEstado: (id) => request(`/pagos/${id}`),
+  obtenerEstado: (id) => request(`/pagos/estado/${id}`),
 
   // Webhook de Mercado Pago
   webhook: (datos) =>
     request("/pagos/webhook", {
       method: "POST",
       body: JSON.stringify(datos),
+    }),
+
+  // Test webhook (SOLO DESARROLLO)
+  testWebhook: (pedidoId) =>
+    request("/pagos/test-webhook", {
+      method: "POST",
+      body: JSON.stringify({ pedidoId }),
     }),
 };
 

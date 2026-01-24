@@ -4,12 +4,9 @@ const paymentController = require('../controllers/paymentController');
 const { verificarToken, esAdmin } = require('../middleware/auth');
 
 // Rutas de pago
-router.post('/crear', verificarToken, paymentController.crearPago);
-router.get('/webhook', paymentController.webhookPago);
-router.get('/estado/:paymentId', verificarToken, paymentController.obtenerEstadoPago);
-
-// Rutas admin
-router.get('/usuario/:usuarioId', verificarToken, esAdmin, paymentController.obtenerPagosPorUsuario);
-router.get('/', verificarToken, esAdmin, paymentController.obtenerTodosPagos);
+router.post('/crear-preferencia', verificarToken, paymentController.crearPreferencia);
+router.post('/webhook', paymentController.webhook);
+router.post('/test-webhook', paymentController.testWebhook); // Solo desarrollo
+router.get('/estado/:pedidoId', verificarToken, paymentController.obtenerEstadoPago);
 
 module.exports = router;

@@ -31,39 +31,69 @@ function Checkout() {
       return;
     }
 
+    if (!direccion.trim()) {
+      setError("Por favor ingresa una dirección de envío");
+      return;
+    }
+
     setLoading(true);
     setError("");
 
     try {
-      // Transformar basket al formato del backend
+      // PASO 1: Crear el pedido en el backend
       const productos = basket.map((item) => ({
         productoId: item.id,
         cantidad: 1,
         precio: item.price,
+        nombre: item.title,
+        imagen: item.imageUrl,
       }));
 
-      // Crear pedido en el backend
-      const pedido = await pedidosAPI.crear({
+      console.log("📦 Paso 1: Creando pedido...");
+      const pedidoResponse = await pedidosAPI.crear({
         usuarioId: user.uid,
         productos: productos,
         total: getTotal(),
         direccionEnvio: direccion,
       });
 
-      console.log("✅ Pedido creado:", pedido);
+      const pedidoId = pedidoResponse.pedido._id;
+      console.log("✅ Pedido creado:", pedidoId);
 
-      // Vaciar carrito en el estado global
-      dispatch({ type: "CLEAR_BASKET" });
-
-      setSuccess(true);
-      setDireccion("");
+      // PASO 2: Crear preferencia de pago en Mercado Pago
+      console.log("💳 Paso 2: Generando link de pago...");
+      const pagosAPI = require("../../services/api").pagosAPI;
       
-      // Redirigir después de 2 segundos
-      setTimeout(() => {
-        history.push("/orders");
-      }, 2000);
+      const preferenciaResponse = await pagosAPI.crearPreferencia({
+        pedidoId: pedidoId,
+        usuarioId: user.uid,
+        productos: productos,
+        total: getTotal(),
+        direccionEnvio: direccion,
+      });
+
+      console.log("✅ Preferencia creada:", preferenciaResponse);
+
+      // PASO 3: Redirigir a Mercado Pago
+      if (preferenciaResponse.isSandbox) {
+        // En desarrollo: simular pago
+        console.log("🧪 SANDBOX: Simulando pago...");
+        setTimeout(() => {
+          setSuccess(true);
+          setLoading(false);
+          dispatch({ type: "CLEAR_BASKET" });
+          
+          setTimeout(() => {
+            history.push("/orders");
+          }, 2000);
+        }, 1500);
+      } else {
+        // En producción: redirigir a Mercado Pago
+        console.log("🌐 PRODUCCIÓN: Redirigiendo a Mercado Pago...");
+        window.location.href = preferenciaResponse.initPoint;
+      }
     } catch (err) {
-      console.error("❌ Error al crear pedido:", err);
+      console.error("❌ Error:", err);
       setError(err.message || "Error al procesar tu compra. Intenta nuevamente.");
       setLoading(false);
     }
@@ -91,8 +121,8 @@ function Checkout() {
                   <div>
                     {success ? (
                       <Message positive>
-                        <Message.Header>✅ ¡Compra exitosa!</Message.Header>
-                        <p>Tu pedido ha sido registrado. Serás redirigido a la tienda.</p>
+                        <Message.Header>✅ ¡Procesando tu pago!</Message.Header>
+                        <p>Estamos redirigiendo a Mercado Pago para completar tu compra de forma segura...</p>
                       </Message>
                     ) : (
                       <>
