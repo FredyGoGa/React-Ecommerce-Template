@@ -4,8 +4,10 @@ import CheckoutProduct from "../../components/CheckoutProduct/CheckoutProduct";
 import { Container, Item, Card, Grid, Message, Button, Form, Input } from "semantic-ui-react";
 import "./Checkout.css";
 import SubTotal from "../../components/SubTotal/SubTotal";
-import { pedidosAPI } from "../../services/api";
+import { pedidosAPI, pagosAPI } from "../../services/api";
 import { useHistory } from "react-router-dom";
+import { confirmAlert, successAlert, errorAlert } from "../../utils/alerts";
+import { notifyLoading, dismissToast, notifySuccess } from "../../utils/notifications";
 
 function Checkout() {
   const history = useHistory();
@@ -31,13 +33,50 @@ function Checkout() {
       return;
     }
 
-    if (!direccion.trim()) {
-      setError("Por favor ingresa una dirección de envío");
+    // Mostrar confirmación con sweetalert2
+    const confirmed = await confirmAlert(
+      "🛒 Confirmar compra",
+      `<p>¿Está todo correcto?</p>
+       <p><strong>Total:</strong> $${getTotal()}</p>
+       <p><strong>Dirección:</strong> ${direccion}</p>
+       <small>Se procesará el pago de forma segura con Mercado Pago.</small>`,
+      "Sí, pagar ahora"
+    );
+
+    if (!confirmed) {
+      console.log("Compra cancelada por el usuario");
       return;
     }
 
     setLoading(true);
     setError("");
+    const toastId = notifyLoading("Procesando tu compra...");
+      return;
+    }
+
+    if (!direccion.trim()) {
+      setError("Por favor ingresa una dirección de envío");
+      return;
+    }
+
+    // Mostrar confirmación con sweetalert2
+    const confirmed = await confirmAlert(
+      "🛒 Confirmar compra",
+      `<p>¿Está todo correcto?</p>
+       <p><strong>Total:</strong> $${getTotal()}</p>
+       <p><strong>Dirección:</strong> ${direccion}</p>
+       <small>Se procesará el pago de forma segura con Mercado Pago.</small>`,
+      "Sí, pagar ahora"
+    );
+
+    if (!confirmed) {
+      console.log("Compra cancelada por el usuario");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    const toastId = notifyLoading("Procesando tu compra...");
 
     try {
       // PASO 1: Crear el pedido en el backend
@@ -60,9 +99,11 @@ function Checkout() {
       const pedidoId = pedidoResponse.pedido._id;
       console.log("✅ Pedido creado:", pedidoId);
 
+      dismissToast(toastId);
+      notifySuccess("✅ Pedido creado exitosamente");
+
       // PASO 2: Crear preferencia de pago en Mercado Pago
       console.log("💳 Paso 2: Generando link de pago...");
-      const pagosAPI = require("../../services/api").pagosAPI;
       
       const preferenciaResponse = await pagosAPI.crearPreferencia({
         pedidoId: pedidoId,
@@ -74,14 +115,15 @@ function Checkout() {
 
       console.log("✅ Preferencia creada:", preferenciaResponse);
 
-      // PASO 3: Redirigir a Mercado Pago
+      // PASO 3: Redirigir a Mercado Pago o simular pago
       if (preferenciaResponse.isSandbox) {
         // En desarrollo: simular pago
         console.log("🧪 SANDBOX: Simulando pago...");
         setTimeout(() => {
+          notifySuccess("✅ ¡Pago simulado exitosamente!");
+          dispatch({ type: "CLEAR_BASKET" });
           setSuccess(true);
           setLoading(false);
-          dispatch({ type: "CLEAR_BASKET" });
           
           setTimeout(() => {
             history.push("/orders");

@@ -37,7 +37,16 @@ function Header() {
           </Menu.Item>
         </Menu.Menu>
         <Menu.Menu position="right">
-          {/* Solo mostrar AddProduct si es admin */}
+          {/* Panel Admin - Solo para admins */}
+          {isAdmin && (
+            <Link to="/admin">
+              <Menu.Item title="Panel de administración">
+                <Icon name="shield alternate" /> Panel Admin
+              </Menu.Item>
+            </Link>
+          )}
+
+          {/* Agregar Producto - Solo para admins */}
           {isAdmin && (
             <Link to="/uploadImage">
               <Menu.Item title="Solo admin puede agregar productos">
@@ -46,7 +55,7 @@ function Header() {
             </Link>
           )}
           
-          {/* Mostrar Mis Pedidos si está logueado */}
+          {/* Mis Pedidos - Solo si está logueado */}
           {user && (
             <Link to="/orders">
               <Menu.Item>

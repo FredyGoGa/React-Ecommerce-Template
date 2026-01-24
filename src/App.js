@@ -1,6 +1,10 @@
 import React, { useEffect } from "react";
 import "./App.css";
 
+// Toast Notifications
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
 //component
 import Header from "./components/Header/Header";
 //router
@@ -13,9 +17,11 @@ import Orders from "./container/Orders/Orders";
 import CheckoutSuccess from "./container/CheckoutSuccess/CheckoutSuccess";
 import CheckoutError from "./container/CheckoutError/CheckoutError";
 import CheckoutPending from "./container/CheckoutPending/CheckoutPending";
+import AdminDashboard from "./container/AdminDashboard/AdminDashboard";
 import Footer from "./container/Footer/Footer";
 import { useStateValue } from "./StateProvider/StateProvider";
 import UploadImage from "./container/UploadImage/UploadImage";
+import { AdminRoute } from "./components/ProtectedRoute/ProtectedRoute";
 
 function App() {
   const [{ user }, dispatch] = useStateValue();
@@ -50,8 +56,21 @@ function App() {
           <Route path="/checkout-error" component={CheckoutError}></Route>
           <Route path="/checkout-pending" component={CheckoutPending}></Route>
           <Route path="/orders" component={Orders}></Route>
+          <AdminRoute path="/admin" component={AdminDashboard}></AdminRoute>
         </Switch>
         <Footer></Footer>
+        {/* Toast Container para notificaciones */}
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          hideProgressBar={false}
+          newestOnTop={true}
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+        />
       </Router>
     </div>
   );
