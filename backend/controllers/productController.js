@@ -97,27 +97,58 @@ exports.crearProducto = async (req, res) => {
     if (!nombre || !categoria || !precio) {
       return res.status(400).json({ success: false, error: 'Faltan campos requeridos' });
     }
-    
-    const nuevoProducto = new Product({
-      nombre,
-      descripcion,
-      categoria,
-      precio,
-      stock,
-      imagen,
-      gradoAlcohol,
-      volumen,
-      marca
-    });
-    
-    await nuevoProducto.save();
-    
-    res.status(201).json({
-      success: true,
-      mensaje: 'Producto creado exitosamente',
-      producto: nuevoProducto
-    });
+
+    if (useMock()) {
+      // Modo MOCK
+      console.log('📦 MOCK: Creando producto:', nombre);
+
+      const nuevoProducto = {
+        _id: `prod-${Date.now()}`,
+        nombre,
+        descripcion: descripcion || "Producto agregado",
+        categoria,
+        precio: parseFloat(precio),
+        stock: stock || 50,
+        imagen: imagen || "https://via.placeholder.com/300?text=Producto",
+        gradoAlcohol: gradoAlcohol || 0,
+        volumen: volumen || "750ml",
+        marca: marca || "Marca",
+        rating: 4.0,
+        activo: true
+      };
+
+      mockData.productos.push(nuevoProducto);
+      console.log('✅ MOCK: Producto creado:', nuevoProducto._id);
+
+      res.status(201).json({
+        success: true,
+        mensaje: 'Producto creado exitosamente',
+        producto: nuevoProducto
+      });
+    } else {
+      // BD real
+      const nuevoProducto = new Product({
+        nombre,
+        descripcion,
+        categoria,
+        precio,
+        stock,
+        imagen,
+        gradoAlcohol,
+        volumen,
+        marca
+      });
+      
+      await nuevoProducto.save();
+      
+      res.status(201).json({
+        success: true,
+        mensaje: 'Producto creado exitosamente',
+        producto: nuevoProducto
+      });
+    }
   } catch (error) {
+    console.error('❌ Error crearProducto:', error);
     res.status(500).json({ success: false, error: error.message });
   }
 };

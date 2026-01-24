@@ -14,18 +14,24 @@ const request = async (endpoint, options = {}) => {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
+  try {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    });
 
-  const data = await response.json();
+    const data = await response.json();
 
-  if (!response.ok) {
-    throw new Error(data.mensaje || "Error en la solicitud");
+    if (!response.ok) {
+      console.error(`❌ API Error [${response.status}]:`, data);
+      throw new Error(data.error || data.mensaje || "Error en la solicitud");
+    }
+
+    return data;
+  } catch (err) {
+    console.error(`❌ Fetch error en ${endpoint}:`, err);
+    throw err;
   }
-
-  return data;
 };
 
 // ==================== PRODUCTOS ====================
@@ -99,6 +105,9 @@ export const pedidosAPI = {
 
   // Obtener pedidos del usuario
   obtenerMios: () => request("/pedidos/mis-pedidos"),
+
+  // Alias para obtenerMios
+  obtenerMisPedidos: () => request("/pedidos/mis-pedidos"),
 
   // Obtener pedido específico
   obtenerPorId: (id) => request(`/pedidos/${id}`),

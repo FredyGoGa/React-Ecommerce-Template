@@ -9,6 +9,7 @@ import { BrowserRouter as Router, Route, Switch } from "react-router-dom";
 import Home from "./container/Home/Home";
 import Login from "./container/Login/Login";
 import Checkout from "./container/Checkout/Checkout";
+import Orders from "./container/Orders/Orders";
 import Footer from "./container/Footer/Footer";
 import { useStateValue } from "./StateProvider/StateProvider";
 import UploadImage from "./container/UploadImage/UploadImage";
@@ -42,6 +43,7 @@ function App() {
           <Route path="/uploadImage" component={UploadImage}></Route>
           <Route path="/login" component={Login}></Route>
           <Route path="/checkout" component={Checkout}></Route>
+          <Route path="/orders" component={Orders}></Route>
         </Switch>
         <Footer></Footer>
       </Router>

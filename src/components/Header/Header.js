@@ -46,6 +46,15 @@ function Header() {
             </Link>
           )}
           
+          {/* Mostrar Mis Pedidos si está logueado */}
+          {user && (
+            <Link to="/orders">
+              <Menu.Item>
+                <Icon name="box" /> Mis Pedidos
+              </Menu.Item>
+            </Link>
+          )}
+          
           <Link to="/checkout">
             <Menu.Item>
               <Icon name="shop" /> Carrito ({basket?.length || 0})

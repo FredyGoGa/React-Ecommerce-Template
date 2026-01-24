@@ -43,6 +43,8 @@ export const Reducer = (state, action) => {
         console.error("no item found");
       }
       return { ...state, basket: newBasket };
+    case "CLEAR_BASKET":
+      return { ...state, basket: [] };
     default:
       return state;
   }

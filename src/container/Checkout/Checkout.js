@@ -5,8 +5,10 @@ import { Container, Item, Card, Grid, Message, Button, Form, Input } from "seman
 import "./Checkout.css";
 import SubTotal from "../../components/SubTotal/SubTotal";
 import { pedidosAPI } from "../../services/api";
+import { useHistory } from "react-router-dom";
 
 function Checkout() {
+  const history = useHistory();
   const [{ basket, user }, dispatch] = useStateValue();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -50,14 +52,15 @@ function Checkout() {
 
       console.log("✅ Pedido creado:", pedido);
 
-      // Limpiar carrito
+      // Vaciar carrito en el estado global
+      dispatch({ type: "CLEAR_BASKET" });
+
       setSuccess(true);
       setDireccion("");
       
-      // Vaciar basket después de 2 segundos
+      // Redirigir después de 2 segundos
       setTimeout(() => {
-        // Aquí deberías limpiar el basket (necesitas agregar una acción al Reducer)
-        window.location.href = "/";
+        history.push("/orders");
       }, 2000);
     } catch (err) {
       console.error("❌ Error al crear pedido:", err);

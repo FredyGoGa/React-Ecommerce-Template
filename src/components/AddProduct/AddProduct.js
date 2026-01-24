@@ -11,7 +11,7 @@ import {
 import "./AddProduct.css";
 import { useStateValue } from "../../StateProvider/StateProvider";
 import { Link, useHistory } from "react-router-dom";
-
+import { productosAPI } from "../../services/api";
 
 function AddProduct() {
   const history = useHistory();
@@ -20,6 +20,8 @@ function AddProduct() {
   const [price, setPrice] = useState();
   const [rating, setRating] = useState();
   const [progress, setProgress] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [{ user }, dispatch] = useStateValue();
 
   const handleChange = (event) => {
@@ -28,42 +30,74 @@ function AddProduct() {
     }
   };
 
-  const handleUpload = () => {
+  const handleUpload = async () => {
     // Validar que la imagen fue seleccionada
     if (!image) {
-      alert("Por favor selecciona una imagen");
+      setError("Por favor selecciona una imagen");
       return;
     }
 
     if (!title || !price) {
-      alert("Por favor completa todos los campos");
+      setError("Por favor completa todos los campos");
       return;
     }
 
-    // Mock upload - Simular carga exitosa sin Firebase Storage
-    console.log("📤 Subiendo producto (Mock):", { title, price, rating, image: image.name });
-    
-    setTimeout(() => {
-      // Crear producto con ID único
-      const newProduct = {
-        id: Math.random().toString(36).substr(2, 9),
-        title,
-        price: parseFloat(price),
+    setLoading(true);
+    setError("");
+
+    try {
+      console.log("📤 Creando producto en backend...");
+      
+      // Crear producto con datos del formulario
+      const nuevoProducto = {
+        nombre: title,
+        precio: parseFloat(price),
         rating: parseFloat(rating) || 0,
-        imageUrl: "https://via.placeholder.com/200?text=" + title, // Imagen placeholder
+        descripcion: "Producto agregado desde el frontend",
+        categoria: "Otros",
+        stock: 50,
+        imagen: `https://via.placeholder.com/300?text=${title}`,
+        gradoAlcohol: 0,
+        volumen: "750ml",
+        marca: "Marca",
       };
       
-      // Guardar en estado global
-      dispatch({ type: "ADD_PRODUCT", product: newProduct });
+      // Enviar al backend
+      const response = await productosAPI.crear(nuevoProducto);
+      
+      console.log("✅ Producto creado:", response);
+
+      // Crear producto transformado para el estado local
+      const productoFormato = {
+        id: response.producto?._id || response._id,
+        title: response.producto?.nombre || title,
+        price: response.producto?.precio || price,
+        rating: response.producto?.rating || rating,
+        imageUrl: response.producto?.imagen || `https://via.placeholder.com/300?text=${title}`,
+      };
+
+      // Agregar al estado global
+      dispatch({ type: "ADD_PRODUCT", product: productoFormato });
+
+      setProgress(100);
+      setLoading(false);
       
       alert("✅ ¡Producto agregado exitosamente!");
-      setProgress(0);
+      
+      // Limpiar formulario
       setTitle("");
       setPrice();
       setRating();
       setImage(null);
+      setProgress(0);
+      
+      // Redirigir a home
       history.push("/");
-    }, 1000);
+    } catch (err) {
+      console.error("❌ Error creando producto:", err);
+      setError(err.message || "Error al crear el producto");
+      setLoading(false);
+    }
   };
 
   return (
@@ -72,43 +106,62 @@ function AddProduct() {
         <Grid centered columns={3} doubling stackable>
           {user ? (
             <Grid.Column>
-              <h2>Add Product</h2>
+              <h2>Agregar Producto</h2>
+              
+              {error && <Message negative>{error}</Message>}
+
               <Card>
                 <Form className="addProduct__form">
                   <Form.Field required>
-                    <label>Product title</label>
+                    <label>Título del producto</label>
                     <input
-                      placeholder="product title"
+                      placeholder="ej: Cerveza Premium"
                       type="text"
+                      value={title}
                       onChange={(event) => setTitle(event.target.value)}
+                      disabled={loading}
                     />
                   </Form.Field>
                   <Form.Field required>
-                    <label>Product Price</label>
+                    <label>Precio</label>
                     <input
-                      placeholder="product price"
+                      placeholder="ej: 2500"
                       type="number"
+                      value={price}
                       onChange={(event) => setPrice(event.target.value)}
+                      disabled={loading}
                     />
                   </Form.Field>
                   <Form.Field required>
-                    <label>Product Rating</label>
+                    <label>Rating</label>
                     <input
-                      placeholder="product rating"
+                      placeholder="ej: 4.5"
                       type="number"
+                      step="0.1"
+                      max="5"
+                      value={rating}
                       onChange={(event) => setRating(event.target.value)}
+                      disabled={loading}
                     />
                   </Form.Field>
                   <Form.Field required>
+                    <label>Imagen</label>
                     <input
-                      placeholder="Last Name"
                       type="file"
+                      accept="image/*"
                       onChange={handleChange}
+                      disabled={loading}
                     />
-                    <Progress percent={progress} indicating size="tiny" />
+                    {progress > 0 && <Progress percent={progress} indicating size="tiny" />}
                   </Form.Field>
-                  <Button color="green" type="submit" onClick={handleUpload}>
-                    Upload
+                  <Button 
+                    color="green" 
+                    type="submit" 
+                    onClick={handleUpload}
+                    loading={loading}
+                    disabled={loading}
+                  >
+                    {loading ? "Cargando..." : "Crear Producto"}
                   </Button>
                 </Form>
               </Card>
@@ -117,12 +170,12 @@ function AddProduct() {
             <div className="addProduct__warningMessage">
               <Message warning>
                 <Message.Header>
-                  You must sign in to upload a product!
+                  ¡Debes iniciar sesión para agregar productos!
                 </Message.Header>
-                <p>
-                  Please visit <Link to="/login">sigin page</Link>, then try
-                  again.
-                </p>
+                <p>Solo los administradores pueden agregar nuevos productos.</p>
+                <Link to="/login">
+                  <Button color="blue">Ir a Login</Button>
+                </Link>
               </Message>
             </div>
           )}

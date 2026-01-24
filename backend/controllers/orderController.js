@@ -127,6 +127,39 @@ exports.obtenerPedidoPorId = async (req, res) => {
   }
 };
 
+// Obtener mis pedidos (del usuario autenticado)
+exports.obtenerMisPedidos = async (req, res) => {
+  try {
+    const usuarioId = req.user.uid || req.user._id;
+    
+    if (useMock()) {
+      // Modo MOCK
+      console.log('📦 MOCK: Obteniendo pedidos del usuario:', usuarioId);
+      const pedidos = mockData.pedidos.filter(p => p.usuarioId === usuarioId);
+      
+      res.json({
+        success: true,
+        total: pedidos.length,
+        pedidos: pedidos.sort((a, b) => new Date(b.fechaCreacion) - new Date(a.fechaCreacion))
+      });
+    } else {
+      // BD real
+      const pedidos = await Order.find({ usuarioId })
+        .populate('usuarioId', 'nombre email')
+        .sort({ createdAt: -1 });
+      
+      res.json({
+        success: true,
+        total: pedidos.length,
+        pedidos
+      });
+    }
+  } catch (error) {
+    console.error('❌ Error obtenerMisPedidos:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+};
+
 // Obtener pedidos del usuario
 exports.obtenerPedidosUsuario = async (req, res) => {
   try {
