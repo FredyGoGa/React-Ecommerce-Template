@@ -51,32 +51,6 @@ function Checkout() {
     setLoading(true);
     setError("");
     const toastId = notifyLoading("Procesando tu compra...");
-      return;
-    }
-
-    if (!direccion.trim()) {
-      setError("Por favor ingresa una dirección de envío");
-      return;
-    }
-
-    // Mostrar confirmación con sweetalert2
-    const confirmed = await confirmAlert(
-      "🛒 Confirmar compra",
-      `<p>¿Está todo correcto?</p>
-       <p><strong>Total:</strong> $${getTotal()}</p>
-       <p><strong>Dirección:</strong> ${direccion}</p>
-       <small>Se procesará el pago de forma segura con Mercado Pago.</small>`,
-      "Sí, pagar ahora"
-    );
-
-    if (!confirmed) {
-      console.log("Compra cancelada por el usuario");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-    const toastId = notifyLoading("Procesando tu compra...");
 
     try {
       // PASO 1: Crear el pedido en el backend
